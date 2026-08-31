@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Signal Lab — Discrete-Time DSP Explorer</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">
+    <span class="dot"></span>
+    <h1>SIGNAL LAB</h1>
+    <span class="sub">discrete-time signals &middot; convolution &middot; DTFT</span>
+  </div>
+  <div class="range-readout">
+    n &isin; <b>[-20, 20]</b> &nbsp;&middot;&nbsp; f &isin; <b>[-0.5, 0.5]</b> cyc/sample
+  </div>
+</div>
+
+<div class="tabs">
+  <button class="tab active" data-view="view-signals">01 &nbsp;SIGNALS</button>
+  <button class="tab" data-view="view-system">02 &nbsp;SYSTEM x[n]&nbsp;*&nbsp;h[n]</button>
+</div>
+
+<!-- ===================== VIEW 1: SIGNAL EXPLORER ===================== -->
+<div id="view-signals" class="view active">
+  <div class="workspace">
+    <div class="grid-2">
+      <div class="controls">
+        <p class="section-label">Signal Parameters</p>
+
+        <div class="field">
+          <label for="sig-type">Signal type</label>
+          <select id="sig-type">
+            <option value="delta">&delta;[n] — impulse</option>
+            <option value="unit_step">u[n] — unit step</option>
+            <option value="rect">rect[n] — rectangular pulse</option>
+            <option value="sine" selected>sin[n] — sine</option>
+            <option value="cosine">cos[n] — cosine</option>
+            <option value="sign">sgn[n] — sign</option>
+          </select>
+        </div>
+
+        <div class="field slider-field">
+          <label for="sig-A">Amplitude A</label>
+          <div class="slider-row">
+            <input type="range" id="sig-A" min="-5" max="5" step="0.1" value="2">
+            <span class="val" id="sig-A-val">2.0</span>
+          </div>
+        </div>
+
+        <div class="field slider-field">
+          <label for="sig-n0">Shift n&#8320;</label>
+          <div class="slider-row">
+            <input type="range" id="sig-n0" min="-15" max="15" step="1" value="2">
+            <span class="val" id="sig-n0-val">2</span>
+          </div>
+        </div>
+
+        <div class="field slider-field" id="sig-N-field">
+          <label for="sig-N">Half-width N (rect only)</label>
+          <div class="slider-row">
+            <input type="range" id="sig-N" min="1" max="15" step="1" value="3">
+            <span class="val" id="sig-N-val">3</span>
+          </div>
+        </div>
+
+        <div class="field slider-field" id="sig-freq-field">
+          <label for="sig-freq">Frequency (cyc/sample)</label>
+          <div class="slider-row">
+            <input type="range" id="sig-freq" min="-0.5" max="0.5" step="0.01" value="0.1">
+            <span class="val" id="sig-freq-val">0.10</span>
+          </div>
+        </div>
+
+        <p class="section-label" style="margin-top:20px;">Expression</p>
+        <div class="expr-readout" id="sig-expr">—</div>
+      </div>
+
+      <div class="scope">
+        <div class="scope-head">
+          <span class="label">x[n] — time domain</span>
+          <span class="label" id="sig-range-label"></span>
+        </div>
+        <canvas id="sig-chart" height="110"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== VIEW 2: SYSTEM LAB ===================== -->
+<div id="view-system" class="view">
+  <div class="workspace">
+    <div class="chain">
+      <div class="channel-card">
+        <div class="channel-title"><span class="swatch" style="background:var(--ch1);"></span> CH1 — INPUT x[n]</div>
+        <div class="field">
+          <label>Type</label>
+          <select id="x-type">
+            <option value="unit_step" selected>u[n] — unit step</option>
+            <option value="delta">&delta;[n] — impulse</option>
+            <option value="rect">rect[n] — rectangular</option>
+            <option value="sine">sin[n] — sine</option>
+            <option value="cosine">cos[n] — cosine</option>
+            <option value="sign">sgn[n] — sign</option>
+          </select>
+        </div>
+        <div class="field"><label>Amplitude A</label><input type="number" id="x-A" value="2" step="0.1"></div>
+        <div class="field"><label>Shift n&#8320;</label><input type="number" id="x-n0" value="2" step="1"></div>
+        <div class="field" id="x-N-field"><label>Half-width N</label><input type="number" id="x-N" value="3" step="1"></div>
+        <div class="field" id="x-freq-field"><label>Frequency</label><input type="number" id="x-freq" value="0.1" step="0.01"></div>
+        <div class="expr-readout" id="x-expr">—</div>
+      </div>
+
+      <div class="channel-card">
+        <div class="channel-title"><span class="swatch" style="background:var(--ch2);"></span> CH2 — IMPULSE RESPONSE h[n]</div>
+        <div class="field">
+          <label>Type</label>
+          <select id="h-type">
+            <option value="delta" selected>&delta;[n] — impulse</option>
+            <option value="unit_step">u[n] — unit step</option>
+            <option value="rect">rect[n] — rectangular</option>
+            <option value="sine">sin[n] — sine</option>
+            <option value="cosine">cos[n] — cosine</option>
+            <option value="sign">sgn[n] — sign</option>
+          </select>
+        </div>
+        <div class="field"><label>Amplitude A</label><input type="number" id="h-A" value="1" step="0.1"></div>
+        <div class="field"><label>Shift n&#8320;</label><input type="number" id="h-n0" value="1" step="1"></div>
+        <div class="field" id="h-N-field"><label>Half-width N</label><input type="number" id="h-N" value="3" step="1"></div>
+        <div class="field" id="h-freq-field"><label>Frequency</label><input type="number" id="h-freq" value="0.1" step="0.01"></div>
+        <div class="expr-readout ch2" id="h-expr">—</div>
+      </div>
+    </div>
+
+    <button class="btn" id="run-btn" style="max-width:220px;">RUN CONVOLUTION</button>
+
+    <div class="plots-row">
+      <div class="scope">
+        <div class="scope-head"><span class="label">x[n]</span></div>
+        <canvas id="x-chart" height="110"></canvas>
+      </div>
+      <div class="scope">
+        <div class="scope-head"><span class="label">|X(f)|</span></div>
+        <canvas id="X-chart" height="110"></canvas>
+      </div>
+      <div class="scope">
+        <div class="scope-head"><span class="label">h[n]</span></div>
+        <canvas id="h-chart" height="110"></canvas>
+      </div>
+      <div class="scope">
+        <div class="scope-head"><span class="label">|H(f)|</span></div>
+        <canvas id="H-chart" height="110"></canvas>
+      </div>
+      <div class="scope">
+        <div class="scope-head"><span class="label">y[n] = x[n] * h[n]</span></div>
+        <canvas id="y-chart" height="110"></canvas>
+      </div>
+      <div class="scope">
+        <div class="scope-head"><span class="label">|Y(f)| vs |X(f)H(f)|</span></div>
+        <canvas id="Y-chart" height="110"></canvas>
+      </div>
+    </div>
+
+    <div class="verify-bar">
+      <span class="flag"></span>
+      <span class="msg">DTFT convolution property &mdash; max |Y(f) &minus; X(f)H(f)| = <b id="max-error">—</b></span>
+    </div>
+  </div>
+</div>
+
+<footer>signal-lab &middot; local Flask server &middot; numpy DTFT + manual convolution</footer>
+
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>
